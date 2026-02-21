@@ -1,0 +1,57 @@
+:root {
+  --bg: hsl(30, 20%, 98%);
+  --fg: hsl(20, 25%, 10%);
+  --card: hsl(30, 25%, 99%);
+  --primary: hsl(24, 95%, 53%);
+  --primary-dark: hsl(24, 90%, 45%);
+  --primary-light: hsl(24, 80%, 95%);
+  --primary-accent: hsl(24, 95%, 40%);
+  --muted: hsl(20, 10%, 45%);
+  --muted-bg: hsl(30, 15%, 94%);
+  --border: hsl(30, 15%, 88%);
+  --success: hsl(142, 71%, 45%);
+  --danger: hsl(0, 84%, 60%);
+  --radius: 0.75rem;
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.08);
+  --shadow-lg: 0 12px 24px rgba(0, 0, 0, 0.12);
+}
+
+*,
+*::before,
+*::after {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--fg);
+  line-height: 1.6;
+}
+
+input[type="range"]    { accent-color: var(--primary); }
+input[type="checkbox"] { accent-color: var(--primary); width: 18px; height: 18px; }
+input[type="radio"]    { accent-color: var(--primary); }
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes slideDown {
+  from { transform: translateY(-100%); }
+  to   { transform: translateY(0); }
+}
+
+@keyframes scaleIn {
+  from { transform: scale(0.95); opacity: 0; }
+  to   { transform: scale(1);    opacity: 1; }
+}
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
