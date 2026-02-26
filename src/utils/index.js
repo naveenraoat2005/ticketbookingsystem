@@ -1,4 +1,4 @@
-import { STORAGE_KEYS } from "../constants";
+import { STORAGE_KEYS, MOVIES_DB } from "../constants";
 
 // ─── LocalStorage wrapper ────────────────────────────────────────────────────
 export const storage = {
@@ -122,8 +122,12 @@ export function getAllMovies() {
 /** Add a new movie */
 export function addMovie(movie) {
   const existing = getAllMovies();
+  // Calculate ID accounting for both admin movies and default MOVIES_DB
+  const adminIds = existing.map(m => m.id || 0);
+  const defaultIds = MOVIES_DB.map(m => m.id || 0);
+  const maxId = Math.max(0, ...adminIds, ...defaultIds);
   const newMovie = {
-    id: Math.max(...existing.map(m => m.id || 0), 0) + 1,
+    id: maxId + 1,
     ...movie,
   };
   const updated = [...existing, newMovie];

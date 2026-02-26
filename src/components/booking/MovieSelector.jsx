@@ -32,7 +32,24 @@ export default function MovieSelector({ movies, selectedMovie, onSelect }) {
               transform:    isSel ? "scale(1.03)" : "none",
             }}
           >
-            <div style={{ fontSize: "2.5rem", marginBottom: "0.5rem" }}>{movie.emoji}</div>
+            <div
+              style={{
+                width: "100%",
+                aspectRatio: "2/3",
+                marginBottom: "0.5rem",
+                borderRadius: "var(--radius)",
+                backgroundImage: movie.image ? `url(${movie.image})` : undefined,
+                backgroundSize: "cover",
+                backgroundPosition: "center",
+                background: movie.image ? `url(${movie.image})` : "linear-gradient(135deg, hsl(260 60% 50%), hsl(280 60% 40%))",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                fontSize: "2rem",
+              }}
+            >
+              {!movie.image && movie.emoji}
+            </div>
             <div style={{ fontWeight: 600, fontSize: "0.875rem", marginBottom: "0.25rem" }}>{movie.title}</div>
             <div style={{ fontSize: "0.75rem", color: "var(--primary)", fontWeight: 600 }}>₹{movie.price}</div>
           </div>

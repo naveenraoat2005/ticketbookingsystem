@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { storage, isValidEmail } from "../utils";
-import { STORAGE_KEYS } from "../constants";
+import { signUp, signIn } from "../services/authService";
+import { isValidEmail } from "../utils";
 
 function emptyLogin()    { return { email: "", password: "" }; }
 function emptyRegister() { return { name: "", email: "", password: "", confirm: "" }; }
@@ -10,6 +10,7 @@ export function useAuth(onSuccess) {
   const [loginData, setLoginData] = useState(emptyLogin());
   const [regData, setRegData]     = useState(emptyRegister());
   const [errors, setErrors]       = useState({});
+  const [isLoading, setIsLoading] = useState(false);
 
   // ── Validation ──────────────────────────────────────────────────────────────
   function validateLogin() {
@@ -32,43 +33,51 @@ export function useAuth(onSuccess) {
   }
 
   // ── Submit handlers ─────────────────────────────────────────────────────────
-  function handleLogin(e) {
+  async function handleLogin(e) {
     e.preventDefault();
     const errs = validateLogin();
     if (Object.keys(errs).length) { setErrors(errs); return; }
 
-    const users = storage.get(STORAGE_KEYS.USERS, []);
-    const user  = users.find((u) => u.email === loginData.email && u.password === loginData.password);
-
-    if (!user) {
-      setErrors({ form: "Invalid email or password" });
-      return;
+    setIsLoading(true);
+    try {
+      const { user } = await signIn({
+        email: loginData.email,
+        password: loginData.password,
+      });
+      onSuccess(user, `Welcome back, ${user.name}!`);
+      resetForms();
+    } catch (error) {
+      setErrors({ form: error.message || "Login failed. Please try again." });
+    } finally {
+      setIsLoading(false);
     }
-    onSuccess(user, `Welcome back, ${user.name}!`);
-    resetForms();
   }
 
-  function handleRegister(e) {
+  async function handleRegister(e) {
     e.preventDefault();
     const errs = validateRegister();
     if (Object.keys(errs).length) { setErrors(errs); return; }
 
-    const users = storage.get(STORAGE_KEYS.USERS, []);
-    if (users.some((u) => u.email === regData.email)) {
-      setErrors({ email: "Email already registered" });
-      return;
+    setIsLoading(true);
+    try {
+      const { user } = await signUp({
+        email: regData.email,
+        password: regData.password,
+        name: regData.name.trim(),
+        role: "customer",
+      });
+      onSuccess(user, `Welcome, ${user.name}!`);
+      resetForms();
+    } catch (error) {
+      // Check if error is about duplicate email
+      if (error.message?.includes("already registered")) {
+        setErrors({ email: "Email already registered" });
+      } else {
+        setErrors({ form: error.message || "Registration failed. Please try again." });
+      }
+    } finally {
+      setIsLoading(false);
     }
-
-    const newUser = {
-      id:       Date.now(),
-      name:     regData.name.trim(),
-      email:    regData.email,
-      password: regData.password,
-      role:     "user",  // Regular users have 'user' role by default
-    };
-    storage.set(STORAGE_KEYS.USERS, [...users, newUser]);
-    onSuccess(newUser, `Welcome, ${newUser.name}!`);
-    resetForms();
   }
 
   // ── Field change helpers ────────────────────────────────────────────────────
@@ -96,6 +105,7 @@ export function useAuth(onSuccess) {
     loginData,
     regData,
     errors,
+    isLoading,
     handleLogin,
     handleRegister,
     updateLoginField,

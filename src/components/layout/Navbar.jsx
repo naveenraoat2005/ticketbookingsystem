@@ -12,7 +12,7 @@ const ADMIN_LINKS = [
 ];
 
 export default function Navbar() {
-  const { currentPage, currentUser, navigateTo, openAuth, logoutUser } = useApp();
+  const { currentPage, currentUser, isAdmin, navigateTo, openAuth, logoutUser } = useApp();
 
   return (
     <nav
@@ -73,7 +73,7 @@ export default function Navbar() {
           ))}
           
           {/* Admin link */}
-          {currentUser?.role === "admin" && ADMIN_LINKS.map(({ page, label }) => (
+          {isAdmin && ADMIN_LINKS.map(({ page, label }) => (
             <button
               key={page}
               onClick={() => navigateTo(page)}
@@ -122,7 +122,23 @@ export default function Navbar() {
                 >
                   👤
                 </div>
-                <span style={{ fontSize: "0.875rem", fontWeight: 500 }}>{currentUser.name}</span>
+                <div style={{ display: "flex", alignItems: "center", gap: "0.375rem" }}>
+                  <span style={{ fontSize: "0.875rem", fontWeight: 500 }}>{currentUser.name}</span>
+                  {isAdmin && (
+                    <span
+                      style={{
+                        backgroundColor: "hsl(0 84% 60%)",
+                        color: "white",
+                        fontSize: "0.625rem",
+                        fontWeight: "bold",
+                        padding: "0.25rem 0.5rem",
+                        borderRadius: "0.25rem",
+                      }}
+                    >
+                      ADMIN
+                    </span>
+                  )}
+                </div>
               </div>
               <button
                 onClick={logoutUser}

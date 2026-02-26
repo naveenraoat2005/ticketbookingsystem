@@ -22,18 +22,31 @@ export default function MovieCard({ movie, onClick }) {
       <div
         style={{
           aspectRatio: "2/3",
-          background: "linear-gradient(135deg, hsl(260 60% 50%), hsl(280 60% 40%))",
-          display: "flex", alignItems: "center", justifyContent: "center",
-          fontSize: "4rem", position: "relative",
+          background: movie.image 
+            ? `url(${movie.image})`
+            : "linear-gradient(135deg, hsl(260 60% 50%), hsl(280 60% 40%))",
+          backgroundSize: "cover",
+          backgroundPosition: "center",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          fontSize: "4rem",
+          position: "relative",
         }}
       >
-        {movie.emoji}
+        {!movie.image && movie.emoji}
         <div
           style={{
-            position: "absolute", top: "0.5rem", right: "0.5rem",
-            background: "rgba(0,0,0,0.8)", backdropFilter: "blur(4px)",
-            color: "white", padding: "0.25rem 0.5rem",
-            borderRadius: "0.375rem", fontSize: "0.75rem", fontWeight: 600,
+            position: "absolute",
+            top: "0.5rem",
+            right: "0.5rem",
+            background: "rgba(0,0,0,0.8)",
+            backdropFilter: "blur(4px)",
+            color: "white",
+            padding: "0.25rem 0.5rem",
+            borderRadius: "0.375rem",
+            fontSize: "0.75rem",
+            fontWeight: 600,
           }}
         >
           ⭐ {movie.rating}

@@ -1,79 +1,56 @@
-import { createContext, useContext, useState, useCallback } from "react";
-import { storage } from "../utils";
-import { STORAGE_KEYS, PAGES, MOVIES_DB, THEATERS_DB } from "../constants";
+import { createContext, useContext, useState, useCallback, useEffect } from "react";
+import { signOut as supabaseSignOut, getCurrentUser, onAuthStateChange } from "../services/authService";
+import { PAGES } from "../constants";
 
 // ─── Context ─────────────────────────────────────────────────────────────────
 const AppContext = createContext(null);
 
 // ─── Initialize default admin user ──────────────────────────────────────────
-function initializeAdminUser() {
-  const users = storage.get(STORAGE_KEYS.USERS, []);
-  const adminExists = users.some((u) => u.role === "admin");
-  
-  if (!adminExists) {
-    const adminUser = {
-      id: 1,
-      name: "Admin",
-      email: "admin@bookmyshow.com",
-      password: "admin123",
-      role: "admin",
-    };
-    storage.set(STORAGE_KEYS.USERS, [...users, adminUser]);
-  }
-}
-
-// ─── Initialize default movies and theaters ────────────────────────────────
-function initializeDefaultData() {
-  // Initialize default movies if none exist
-  const existingMovies = storage.get(STORAGE_KEYS.MOVIES, null);
-  if (!existingMovies) {
-    // Don't auto-populate movies - let admin create them
-    storage.set(STORAGE_KEYS.MOVIES, []);
-  }
-
-  // Initialize default theaters mapped to default movies
-  const existingTheaters = storage.get(STORAGE_KEYS.THEATERS, null);
-  if (!existingTheaters) {
-    const defaultTheaters = [];
-    
-    // Create theaters from THEATERS_DB and map them to movies
-    Object.entries(THEATERS_DB).forEach(([movieId, theaterList]) => {
-      theaterList.forEach((theater) => {
-        const existingTheater = defaultTheaters.find(t => t.id === theater.id);
-        if (!existingTheater) {
-          defaultTheaters.push({
-            ...theater,
-            movieIds: [parseInt(movieId)],
-          });
-        } else {
-          // Add movie ID to existing theater
-          if (!existingTheater.movieIds) existingTheater.movieIds = [];
-          if (!existingTheater.movieIds.includes(parseInt(movieId))) {
-            existingTheater.movieIds.push(parseInt(movieId));
-          }
-        }
-      });
-    });
-    
-    storage.set(STORAGE_KEYS.THEATERS, defaultTheaters);
-  }
-}
+// Note: Create admin user manually in Supabase with role='admin'
+// Email: admin@bookmyshow.com | Password: (your choice)
 
 // ─── Provider ────────────────────────────────────────────────────────────────
 export function AppProvider({ children }) {
-  // Initialize default data on mount
-  useState(() => {
-    initializeAdminUser();
-    initializeDefaultData();
-    return null;
-  });
-
   const [currentPage, setCurrentPage]               = useState(PAGES.HOME);
-  const [currentUser, setCurrentUser]               = useState(() => storage.get(STORAGE_KEYS.CURRENT_USER, null));
+  const [currentUser, setCurrentUser]               = useState(null);
+  const [isAdmin, setIsAdmin]                       = useState(false);
   const [authOpen, setAuthOpen]                     = useState(false);
   const [loginRequiredOpen, setLoginRequiredOpen]   = useState(false);
   const [pendingMovieId, setPendingMovieId]          = useState(null);
   const [toasts, setToasts]                         = useState([]);
+  const [loading, setLoading]                       = useState(true);
+  const [selectedMovies, setSelectedMovies]         = useState([]);
+
+  // Check current user on mount and listen for auth changes
+  useEffect(() => {
+    const checkAuth = async () => {
+      try {
+        const user = await getCurrentUser();
+        if (user) {
+          setCurrentUser(user);
+          setIsAdmin(user.role === 'admin');
+        }
+      } catch (error) {
+        console.error('Auth check failed:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    checkAuth();
+
+    // Subscribe to auth state changes
+    const subscription = onAuthStateChange((user) => {
+      setCurrentUser(user);
+      setIsAdmin(user?.role === 'admin' ? true : false);
+    });
+
+    return () => {
+      if (subscription?.unsubscribe) {
+        subscription.unsubscribe();
+      }
+    };
+  }, []);
 
   // ── Toast ──────────────────────────────────────────────────────────────────
   const addToast = useCallback((message, type = "success") => {
@@ -108,7 +85,8 @@ export function AppProvider({ children }) {
   const loginUser = useCallback(
     (user, message = `Welcome, ${user.name}!`) => {
       setCurrentUser(user);
-      storage.set(STORAGE_KEYS.CURRENT_USER, user);
+      // Set isAdmin based on user role returned from auth service
+      setIsAdmin(user?.role === 'admin' || user?.isAdmin === true);
       addToast(message, "success");
       setAuthOpen(false);
       // If a home-page movie click triggered the login flow, go to booking
@@ -120,11 +98,17 @@ export function AppProvider({ children }) {
     [addToast, pendingMovieId]
   );
 
-  const logoutUser = useCallback(() => {
-    setCurrentUser(null);
-    storage.remove(STORAGE_KEYS.CURRENT_USER);
-    setCurrentPage(PAGES.HOME);
-    addToast("Logged out successfully");
+  const logoutUser = useCallback(async () => {
+    try {
+      await supabaseSignOut();
+      setCurrentUser(null);
+      setIsAdmin(false);
+      setSelectedMovies([]);
+      setCurrentPage(PAGES.HOME);
+      addToast("Logged out successfully");
+    } catch (error) {
+      addToast(error.message || "Logout failed", "error");
+    }
   }, [addToast]);
 
   // ── Home-page movie click ──────────────────────────────────────────────────
@@ -135,9 +119,16 @@ export function AppProvider({ children }) {
         setLoginRequiredOpen(true);
         return;
       }
+      
+      // Admins cannot book tickets
+      if (currentUser.role === 'admin' || isAdmin) {
+        addToast("Admins cannot book tickets", "error");
+        return;
+      }
+      
       setCurrentPage(PAGES.BOOKING);
     },
-    [currentUser]
+    [currentUser, isAdmin, addToast]
   );
 
   return (
@@ -146,14 +137,18 @@ export function AppProvider({ children }) {
         // state
         currentPage,
         currentUser,
+        isAdmin,
         authOpen,
         loginRequiredOpen,
         toasts,
+        loading,
+        selectedMovies,
         // actions
         navigateTo,
         loginUser,
         logoutUser,
         selectMovieFromHome,
+        setSelectedMovies,
         openAuth:             () => setAuthOpen(true),
         closeAuth:            () => setAuthOpen(false),
         closeLoginRequired:   () => setLoginRequiredOpen(false),

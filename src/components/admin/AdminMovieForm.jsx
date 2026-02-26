@@ -8,7 +8,7 @@ export default function AdminMovieForm({ movieToEdit = null, onSuccess = null })
   const [formData, setFormData] = useState(
     movieToEdit || {
       title: "",
-      emoji: "🎬",
+      image: null,
       language: "English",
       genre: "Action",
       rating: 8.0,
@@ -16,6 +16,7 @@ export default function AdminMovieForm({ movieToEdit = null, onSuccess = null })
     }
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [imagePreview, setImagePreview] = useState(movieToEdit?.image || null);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -23,6 +24,34 @@ export default function AdminMovieForm({ movieToEdit = null, onSuccess = null })
       ...prev,
       [name]: name === "rating" || name === "price" ? parseFloat(value) : value,
     }));
+  };
+
+  const handleImageChange = (e) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      // Validate file type
+      if (!file.type.startsWith("image/")) {
+        addToast("Please select an image file", "error");
+        return;
+      }
+
+      // Validate file size (max 1MB)
+      if (file.size > 1024 * 1024) {
+        addToast("Image size must be less than 1MB", "error");
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        const base64String = event.target?.result;
+        setFormData((prev) => ({
+          ...prev,
+          image: base64String,
+        }));
+        setImagePreview(base64String);
+      };
+      reader.readAsDataURL(file);
+    }
   };
 
   const handleSubmit = (e) => {
@@ -39,12 +68,13 @@ export default function AdminMovieForm({ movieToEdit = null, onSuccess = null })
       }
       setFormData({
         title: "",
-        emoji: "🎬",
+        image: null,
         language: "English",
         genre: "Action",
         rating: 8.0,
         price: 250,
       });
+      setImagePreview(null);
       onSuccess?.();
     } catch (error) {
       addToast(error.message, "error");
@@ -87,25 +117,36 @@ export default function AdminMovieForm({ movieToEdit = null, onSuccess = null })
           />
         </FormField>
 
-        {/* Emoji */}
-        <FormField label="Movie Emoji">
-          <input
-            type="text"
-            name="emoji"
-            value={formData.emoji}
-            onChange={handleChange}
-            placeholder="e.g., 🎬"
-            maxLength={2}
-            style={{
-              width: "100%",
-              padding: "0.75rem 1rem",
-              borderRadius: "var(--radius)",
-              border: "1px solid var(--border)",
-              fontSize: "0.875rem",
-              background: "var(--bg)",
-            }}
-            required
-          />
+        {/* Movie Image */}
+        <FormField label="Movie Image">
+          <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
+            <input
+              type="file"
+              accept="image/*"
+              onChange={handleImageChange}
+              style={{
+                width: "100%",
+                padding: "0.75rem 1rem",
+                borderRadius: "var(--radius)",
+                border: "1px solid var(--border)",
+                fontSize: "0.875rem",
+                background: "var(--bg)",
+                cursor: "pointer",
+              }}
+            />
+            {imagePreview && (
+              <div
+                style={{
+                  aspectRatio: "2/3",
+                  backgroundImage: `url(${imagePreview})`,
+                  backgroundSize: "cover",
+                  backgroundPosition: "center",
+                  borderRadius: "var(--radius)",
+                  border: "1px solid var(--border)",
+                }}
+              />
+            )}
+          </div>
         </FormField>
 
         {/* Language */}
